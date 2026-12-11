@@ -5,6 +5,7 @@ import { MongooseModule } from '@nestjs/mongoose';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AuthModule } from './auth/auth.module';
 import { assertSafeTestMongoUri } from './config/test-db.guard';
+import { EventsModule } from './events/events.module';
 
 @Module({
   imports: [
@@ -35,6 +36,7 @@ import { assertSafeTestMongoUri } from './config/test-db.guard';
       skipIf: () => process.env.NODE_ENV === 'test',
     }),
     AuthModule,
+    EventsModule,
   ],
   providers: [
     {

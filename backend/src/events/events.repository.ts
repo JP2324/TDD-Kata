@@ -1,0 +1,66 @@
+import { Injectable } from '@nestjs/common';
+import { InjectModel } from '@nestjs/mongoose';
+import { Model, Types } from 'mongoose';
+import { BookingStatus } from '../bookings/enums/booking-status.enum';
+import { Booking, BookingDocument } from '../bookings/schemas/booking.schema';
+import { EventCategory } from './enums/event-category.enum';
+import { Event, EventDocument } from './schemas/event.schema';
+
+export interface CreateEventData {
+  eventCode: string;
+  name: string;
+  venue: string;
+  category: EventCategory;
+  dateTime: Date;
+  ticketPrice: number;
+  seatsAvailable: number;
+}
+
+export interface UpdateEventData {
+  eventCode?: string;
+  name?: string;
+  venue?: string;
+  category?: EventCategory;
+  dateTime?: Date;
+  ticketPrice?: number;
+}
+
+/**
+ * Persistence layer for Event documents and event-scoped booking count checks.
+ */
+@Injectable()
+export class EventsRepository {
+  constructor(
+    @InjectModel(Event.name) private readonly eventModel: Model<EventDocument>,
+    @InjectModel(Booking.name) private readonly bookingModel: Model<BookingDocument>,
+  ) {}
+
+  async create(data: CreateEventData): Promise<EventDocument> {
+    return this.eventModel.create(data);
+  }
+
+  async findById(id: string): Promise<EventDocument | null> {
+    return this.eventModel.findById(id).exec();
+  }
+
+  async findByEventCode(eventCode: string): Promise<EventDocument | null> {
+    return this.eventModel.findOne({ eventCode }).exec();
+  }
+
+  async updateById(id: string, data: UpdateEventData): Promise<EventDocument | null> {
+    return this.eventModel.findByIdAndUpdate(id, { $set: data }, { new: true }).exec();
+  }
+
+  async deleteById(id: string): Promise<EventDocument | null> {
+    return this.eventModel.findByIdAndDelete(id).exec();
+  }
+
+  async countConfirmedByEvent(eventId: string): Promise<number> {
+    return this.bookingModel
+      .countDocuments({
+        event: new Types.ObjectId(eventId),
+        status: BookingStatus.Confirmed,
+      })
+      .exec();
+  }
+}
