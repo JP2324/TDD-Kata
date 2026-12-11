@@ -52,6 +52,20 @@ export async function clearUsersCollection(connection: Connection): Promise<void
 }
 
 /**
+ * Clears the `events` collection in the validated `*_test` database.
+ */
+export async function clearEventsCollection(connection: Connection): Promise<void> {
+  await clearTestCollection(connection, 'events');
+}
+
+/**
+ * Clears the `bookings` collection in the validated `*_test` database.
+ */
+export async function clearBookingsCollection(connection: Connection): Promise<void> {
+  await clearTestCollection(connection, 'bookings');
+}
+
+/**
  * Deletes all documents from every collection in the active test database.
  * Refuses to run unless both the configured URI and active MongoDB connection
  * target a database ending with `_test`.
