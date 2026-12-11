@@ -1,0 +1,167 @@
+import {
+  ArgumentsHost,
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  HttpException,
+  HttpStatus,
+  Logger,
+  NotFoundException,
+  UnauthorizedException,
+} from '@nestjs/common';
+import { Error as MongooseError } from 'mongoose';
+import { HttpExceptionFilter } from './http-exception.filter';
+
+interface MockResponse {
+  status: jest.Mock;
+  json: jest.Mock;
+}
+
+function createMockHost(): { host: ArgumentsHost; response: MockResponse } {
+  const response: MockResponse = {
+    status: jest.fn(),
+    json: jest.fn(),
+  };
+  response.status.mockReturnValue(response);
+
+  const host = {
+    switchToHttp: () => ({
+      getResponse: () => response,
+      getRequest: () => ({ method: 'POST', url: '/api/test' }),
+    }),
+  } as unknown as ArgumentsHost;
+
+  return { host, response };
+}
+
+describe('HttpExceptionFilter', () => {
+  let filter: HttpExceptionFilter;
+  let loggerErrorSpy: jest.SpyInstance;
+
+  beforeEach(() => {
+    filter = new HttpExceptionFilter();
+    loggerErrorSpy = jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it('preserves status and passes through string message for HttpException', () => {
+    const { host, response } = createMockHost();
+    const exception = new HttpException('Custom error message', HttpStatus.BAD_REQUEST);
+
+    filter.catch(exception, host);
+
+    expect(response.status).toHaveBeenCalledWith(HttpStatus.BAD_REQUEST);
+    expect(response.json).toHaveBeenCalledWith({
+      error: {
+        code: 'BAD_REQUEST',
+        message: 'Custom error message',
+      },
+    });
+  });
+
+  it('formats ValidationPipe BadRequestException arrays with VALIDATION_ERROR, joined message, and details', () => {
+    const { host, response } = createMockHost();
+    const messages = ['email must be an email', 'password must be longer than or equal to 8 characters'];
+    const exception = new BadRequestException({
+      statusCode: 400,
+      message: messages,
+      error: 'Bad Request',
+    });
+
+    filter.catch(exception, host);
+
+    expect(response.status).toHaveBeenCalledWith(HttpStatus.BAD_REQUEST);
+    expect(response.json).toHaveBeenCalledWith({
+      error: {
+        code: 'VALIDATION_ERROR',
+        message: messages.join('; '),
+        details: messages,
+      },
+    });
+  });
+
+  it.each([
+    [new UnauthorizedException('Invalid credentials'), HttpStatus.UNAUTHORIZED, 'UNAUTHORIZED'],
+    [new ForbiddenException('Access denied'), HttpStatus.FORBIDDEN, 'FORBIDDEN'],
+    [new NotFoundException('Event not found'), HttpStatus.NOT_FOUND, 'NOT_FOUND'],
+    [new ConflictException('Email already exists'), HttpStatus.CONFLICT, 'CONFLICT'],
+    [new BadRequestException('Invalid payload'), HttpStatus.BAD_REQUEST, 'BAD_REQUEST'],
+  ])('maps %p to status %i and code %s', (exception, expectedStatus, expectedCode) => {
+    const { host, response } = createMockHost();
+
+    filter.catch(exception, host);
+
+    expect(response.status).toHaveBeenCalledWith(expectedStatus);
+    expect(response.json).toHaveBeenCalledWith({
+      error: {
+        code: expectedCode,
+        message: exception.message,
+      },
+    });
+  });
+
+  it('maps Mongo duplicate key error (code 11000) to 409 CONFLICT naming the field without leaking values', () => {
+    const { host, response } = createMockHost();
+    const mongoDuplicateError = Object.assign(new Error('E11000 duplicate key error'), {
+      code: 11000,
+      keyPattern: { email: 1 },
+      keyValue: { email: 'secret-user@example.com' },
+    });
+
+    filter.catch(mongoDuplicateError, host);
+
+    expect(response.status).toHaveBeenCalledWith(HttpStatus.CONFLICT);
+    const body = response.json.mock.calls[0][0] as { error: { code: string; message: string } };
+    expect(body.error.code).toBe('CONFLICT');
+    expect(body.error.message.toLowerCase()).toContain('email');
+    expect(JSON.stringify(body)).not.toContain('secret-user@example.com');
+  });
+
+  it('falls back to keyValue field name for Mongo duplicate key error when keyPattern is absent', () => {
+    const { host, response } = createMockHost();
+    const mongoDuplicateError = Object.assign(new Error('E11000 duplicate key error'), {
+      code: 11000,
+      keyValue: { eventCode: 'EVT-999' },
+    });
+
+    filter.catch(mongoDuplicateError, host);
+
+    expect(response.status).toHaveBeenCalledWith(HttpStatus.CONFLICT);
+    const body = response.json.mock.calls[0][0] as { error: { code: string; message: string } };
+    expect(body.error.code).toBe('CONFLICT');
+    expect(body.error.message).toContain('eventCode');
+    expect(JSON.stringify(body)).not.toContain('EVT-999');
+  });
+
+  it('maps Mongoose CastError / invalid ObjectId to 400 INVALID_ID', () => {
+    const { host, response } = createMockHost();
+    const castError = new MongooseError.CastError('ObjectId', 'not-an-id', '_id');
+
+    filter.catch(castError, host);
+
+    expect(response.status).toHaveBeenCalledWith(HttpStatus.BAD_REQUEST);
+    expect(response.json).toHaveBeenCalledWith({
+      error: {
+        code: 'INVALID_ID',
+        message: expect.any(String),
+      },
+    });
+  });
+
+  it('maps unknown errors to 500 INTERNAL_SERVER_ERROR without exposing stack or internal details and logs them', () => {
+    const { host, response } = createMockHost();
+    const internalError = new Error('Database password=super-secret failed');
+
+    filter.catch(internalError, host);
+
+    expect(response.status).toHaveBeenCalledWith(HttpStatus.INTERNAL_SERVER_ERROR);
+    const body = response.json.mock.calls[0][0] as { error: { code: string; message: string } };
+    expect(body.error.code).toBe('INTERNAL_SERVER_ERROR');
+    expect(JSON.stringify(body)).not.toContain('super-secret');
+    expect(JSON.stringify(body)).not.toContain('stack');
+    expect(loggerErrorSpy).toHaveBeenCalled();
+  });
+});
