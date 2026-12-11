@@ -12,15 +12,23 @@ import {
 import { Error as MongooseError } from 'mongoose';
 import { HttpExceptionFilter } from './http-exception.filter';
 
+interface ErrorBody {
+  error: {
+    code: string;
+    message: string;
+    details?: string[];
+  };
+}
+
 interface MockResponse {
-  status: jest.Mock;
-  json: jest.Mock;
+  status: jest.Mock<MockResponse, [number]>;
+  json: jest.Mock<void, [ErrorBody]>;
 }
 
 function createMockHost(): { host: ArgumentsHost; response: MockResponse } {
   const response: MockResponse = {
-    status: jest.fn(),
-    json: jest.fn(),
+    status: jest.fn<MockResponse, [number]>(),
+    json: jest.fn<void, [ErrorBody]>(),
   };
   response.status.mockReturnValue(response);
 
@@ -64,7 +72,10 @@ describe('HttpExceptionFilter', () => {
 
   it('formats ValidationPipe BadRequestException arrays with VALIDATION_ERROR, joined message, and details', () => {
     const { host, response } = createMockHost();
-    const messages = ['email must be an email', 'password must be longer than or equal to 8 characters'];
+    const messages = [
+      'email must be an email',
+      'password must be longer than or equal to 8 characters',
+    ];
     const exception = new BadRequestException({
       statusCode: 400,
       message: messages,
@@ -114,7 +125,7 @@ describe('HttpExceptionFilter', () => {
     filter.catch(mongoDuplicateError, host);
 
     expect(response.status).toHaveBeenCalledWith(HttpStatus.CONFLICT);
-    const body = response.json.mock.calls[0][0] as { error: { code: string; message: string } };
+    const body = response.json.mock.calls[0][0];
     expect(body.error.code).toBe('CONFLICT');
     expect(body.error.message.toLowerCase()).toContain('email');
     expect(JSON.stringify(body)).not.toContain('secret-user@example.com');
@@ -130,7 +141,7 @@ describe('HttpExceptionFilter', () => {
     filter.catch(mongoDuplicateError, host);
 
     expect(response.status).toHaveBeenCalledWith(HttpStatus.CONFLICT);
-    const body = response.json.mock.calls[0][0] as { error: { code: string; message: string } };
+    const body = response.json.mock.calls[0][0];
     expect(body.error.code).toBe('CONFLICT');
     expect(body.error.message).toContain('eventCode');
     expect(JSON.stringify(body)).not.toContain('EVT-999');
@@ -143,12 +154,9 @@ describe('HttpExceptionFilter', () => {
     filter.catch(castError, host);
 
     expect(response.status).toHaveBeenCalledWith(HttpStatus.BAD_REQUEST);
-    expect(response.json).toHaveBeenCalledWith({
-      error: {
-        code: 'INVALID_ID',
-        message: expect.any(String),
-      },
-    });
+    const body = response.json.mock.calls[0][0];
+    expect(body.error.code).toBe('INVALID_ID');
+    expect(body.error.message.length).toBeGreaterThan(0);
   });
 
   it('maps unknown errors to 500 INTERNAL_SERVER_ERROR without exposing stack or internal details and logs them', () => {
@@ -158,7 +166,7 @@ describe('HttpExceptionFilter', () => {
     filter.catch(internalError, host);
 
     expect(response.status).toHaveBeenCalledWith(HttpStatus.INTERNAL_SERVER_ERROR);
-    const body = response.json.mock.calls[0][0] as { error: { code: string; message: string } };
+    const body = response.json.mock.calls[0][0];
     expect(body.error.code).toBe('INTERNAL_SERVER_ERROR');
     expect(JSON.stringify(body)).not.toContain('super-secret');
     expect(JSON.stringify(body)).not.toContain('stack');
