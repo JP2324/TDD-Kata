@@ -71,6 +71,18 @@
     outline: 2px solid var(--color-brand-600);
     outline-offset: 2px;
   }
+
+  /* Native modal dialog scroll containment & backdrop styling */
+  dialog:modal {
+    overscroll-behavior: contain;
+  }
+
+  dialog::backdrop {
+    overflow: hidden;
+    overscroll-behavior: contain;
+    background-color: rgb(15 23 42 / 0.55);
+    backdrop-filter: blur(3px);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
