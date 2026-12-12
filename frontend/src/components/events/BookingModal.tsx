@@ -248,7 +248,7 @@ export function BookingModal({
           <div className="flex items-center justify-between rounded-xl bg-brand-50/60 px-4 py-3.5">
             <div>
               <p className="text-sm font-semibold text-neutral-800">Total</p>
-              <p className="text-xs text-neutral-500">Price is locked at the time of booking</p>
+              <p className="text-xs text-neutral-600">Price is locked at the time of booking</p>
             </div>
             <p data-testid="booking-total" className="text-2xl font-bold text-brand-700">
               {formatPrice(totalAmount)}

@@ -60,6 +60,10 @@
     font-family: var(--font-sans);
   }
 
+  body {
+    overflow-x: clip;
+  }
+
   h1,
   h2,
   h3,

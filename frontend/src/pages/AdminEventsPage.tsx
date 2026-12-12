@@ -211,7 +211,7 @@ export function AdminEventsPage() {
               placeholder="Search upcoming events by name..."
               value={searchQuery}
               onChange={(e) => handleSearchChange(e.target.value)}
-              className="block w-full rounded-[var(--radius-control)] border border-neutral-300 bg-white py-2 pl-9 pr-3 text-sm text-neutral-900 placeholder:text-neutral-400 transition-colors hover:border-neutral-400 focus:border-brand-600"
+              className="block min-h-10 w-full rounded-[var(--radius-control)] border border-neutral-300 bg-white py-2 pl-9 pr-3 text-sm text-neutral-900 placeholder:text-neutral-500 transition-colors hover:border-neutral-400 focus:border-brand-600"
             />
           </div>
 

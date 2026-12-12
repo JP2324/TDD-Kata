@@ -27,7 +27,7 @@ export interface EventsFilterBarProps {
 }
 
 const CONTROL_CLASS =
-  'block w-full rounded-[var(--radius-control)] border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 placeholder:text-neutral-400 transition-colors hover:border-neutral-400 focus:border-brand-600';
+  'block min-h-10 w-full rounded-[var(--radius-control)] border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 placeholder:text-neutral-500 transition-colors hover:border-neutral-400 focus:border-brand-600';
 
 export function EventsFilterBar({
   filters,

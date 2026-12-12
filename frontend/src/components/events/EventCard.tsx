@@ -1,4 +1,13 @@
-import { Calendar, MapPin, Ticket, Users } from 'lucide-react';
+import {
+  AlertTriangle,
+  Calendar,
+  CheckCircle2,
+  Clock,
+  MapPin,
+  Ticket,
+  Users,
+  XCircle,
+} from 'lucide-react';
 import {
   CATEGORY_LABELS,
   formatEventDate,
@@ -54,13 +63,25 @@ export function EventCard({ event, onBook }: EventCardProps) {
           </div>
 
           {started ? (
-            <Badge variant="neutral">Started</Badge>
+            <Badge variant="neutral">
+              <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+              Started
+            </Badge>
           ) : soldOut ? (
-            <Badge variant="danger">Sold out</Badge>
+            <Badge variant="danger">
+              <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
+              Sold out
+            </Badge>
           ) : lowSeats ? (
-            <Badge variant="warning">Only {event.seatsAvailable} left</Badge>
+            <Badge variant="warning">
+              <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
+              Only {event.seatsAvailable} left
+            </Badge>
           ) : (
-            <Badge variant="success">{event.seatsAvailable} seats left</Badge>
+            <Badge variant="success">
+              <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+              {event.seatsAvailable} seats left
+            </Badge>
           )}
         </div>
 

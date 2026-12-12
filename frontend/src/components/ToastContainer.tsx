@@ -53,7 +53,7 @@ export function ToastContainer() {
             type="button"
             onClick={() => dismissToast(toast.id)}
             aria-label="Dismiss notification"
-            className="rounded p-1 text-neutral-400 transition-colors hover:bg-neutral-100 hover:text-neutral-700"
+            className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-md text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-neutral-800"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
