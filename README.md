@@ -378,6 +378,5 @@ npm run test:cov
 ---
 
 ## Live Demo
-
-- **Frontend URL:** *(placeholder — add Vercel / Netlify deployment URL)*
-- **Backend API & Swagger Docs:** *(placeholder — add Render API URL and `/api/docs`)*
+ 
+This project is not deployed (deployment was optional in the brief). To try it, run it locally by following the [Setup](#setup) section. The API documentation is available at `http://localhost:3000/api/docs` once the backend is running, and a static copy of the OpenAPI spec is in `backend/docs/openapi.json`.
