@@ -8,6 +8,7 @@ import { BookingsModule } from './bookings/bookings.module';
 import { validateEnv } from './config/env.validation';
 import { assertSafeTestMongoUri } from './config/test-db.guard';
 import { EventsModule } from './events/events.module';
+import { HealthModule } from './health/health.module';
 
 @Module({
   imports: [
@@ -45,6 +46,7 @@ import { EventsModule } from './events/events.module';
     AuthModule,
     EventsModule,
     BookingsModule,
+    HealthModule,
   ],
   providers: [
     {
