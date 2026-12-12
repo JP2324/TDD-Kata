@@ -8,7 +8,7 @@ import { ToastContainer } from './components/ToastContainer';
 import { AuthProvider } from './context/AuthContext';
 import { ToastProvider } from './context/ToastContext';
 import { AdminEventsPlaceholderPage } from './pages/AdminEventsPlaceholderPage';
-import { EventsPlaceholderPage } from './pages/EventsPlaceholderPage';
+import { EventsPage } from './pages/EventsPage';
 import { LoginPage } from './pages/LoginPage';
 import { MyBookingsPlaceholderPage } from './pages/MyBookingsPlaceholderPage';
 import { NotFoundPage } from './pages/NotFoundPage';
@@ -24,7 +24,7 @@ export function App() {
               <Navbar />
               <Routes>
                 <Route element={<ProtectedRoute />}>
-                  <Route path="/" element={<EventsPlaceholderPage />} />
+                  <Route path="/" element={<EventsPage />} />
                   <Route path="/my-bookings" element={<MyBookingsPlaceholderPage />} />
                 </Route>
                 <Route element={<AdminRoute />}>
