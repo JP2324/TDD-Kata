@@ -363,17 +363,6 @@ npm run test:cov
   - `1506e0d` — `test: use distinct prices in admin events list test`
 - **Secret Hygiene & Transcript Redaction:** Real `.env` files were gitignored throughout, verified with `git ls-files` and secret scans. Credential identifiers appearing in raw Antigravity session logs in `prompts/` were narrowly replaced with `[REDACTED]` while preserving exact line counts and valid JSON structure.
 
-### Reflection *(TO BE WRITTEN BY THE AUTHOR)*
-
-<!--
-Guiding questions for the author's personal reflection:
-1. Where did AI pairing save the most time, and where did you have to steer, correct, or constrain it?
-2. How did enforcing strict Red-Green-Refactor commits and stopping before modifying tests affect code quality and trust in the output?
-3. What real defects or edge cases (e.g., concurrency, missing .env blank screen, test-fixture assumptions) surfaced during manual review or testing, and how did you resolve them?
-4. What would you change about your AI workflow on a future production project?
--->
-
-*TO BE WRITTEN BY THE AUTHOR.*
 
 ---
 
