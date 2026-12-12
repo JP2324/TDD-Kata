@@ -18,6 +18,18 @@ export interface EventSearchParams {
   limit?: number;
 }
 
+export interface CreateEventPayload {
+  eventCode: string;
+  name: string;
+  venue: string;
+  category: EventCategory;
+  dateTime: string;
+  ticketPrice: number;
+  seatsAvailable: number;
+}
+
+export type UpdateEventPayload = Partial<Omit<CreateEventPayload, 'seatsAvailable'>>;
+
 /**
  * Strips blank/undefined fields, trims text inputs, and converts numeric price
  * inputs into clean query parameters for `GET /api/events/search`.
@@ -117,6 +129,25 @@ export const eventsApi = {
 
   async getById(id: string): Promise<EventItem> {
     const response = await apiClient.get<EventItem>(`/events/${id}`);
+    return response.data;
+  },
+
+  async create(payload: CreateEventPayload): Promise<EventItem> {
+    const response = await apiClient.post<EventItem>('/events', payload);
+    return response.data;
+  },
+
+  async update(id: string, payload: UpdateEventPayload): Promise<EventItem> {
+    const response = await apiClient.put<EventItem>(`/events/${id}`, payload);
+    return response.data;
+  },
+
+  async remove(id: string): Promise<void> {
+    await apiClient.delete(`/events/${id}`);
+  },
+
+  async addSeats(id: string, seats: number): Promise<EventItem> {
+    const response = await apiClient.post<EventItem>(`/events/${id}/add-seats`, { seats });
     return response.data;
   },
 };
