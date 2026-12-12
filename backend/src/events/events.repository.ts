@@ -55,6 +55,57 @@ export class EventsRepository {
     return this.eventModel.findByIdAndDelete(id).exec();
   }
 
+  /**
+   * Atomically decrements `seatsAvailable` only when sufficient seats exist and
+   * the event has not yet started (`dateTime > now`).
+   */
+  async decrementSeatsIfAvailable(
+    eventId: string,
+    tickets: number,
+    now: Date,
+  ): Promise<EventDocument | null> {
+    return this.eventModel
+      .findOneAndUpdate(
+        {
+          _id: eventId,
+          seatsAvailable: { $gte: tickets },
+          dateTime: { $gt: now },
+        },
+        { $inc: { seatsAvailable: -tickets } },
+        { new: true },
+      )
+      .exec();
+  }
+
+  /**
+   * Atomically increments `seatsAvailable` while enforcing `seatsAvailable + seats <= maxSeats`.
+   */
+  async incrementSeats(
+    eventId: string,
+    seats: number,
+    maxSeats: number,
+  ): Promise<EventDocument | null> {
+    return this.eventModel
+      .findOneAndUpdate(
+        {
+          _id: eventId,
+          seatsAvailable: { $lte: maxSeats - seats },
+        },
+        { $inc: { seatsAvailable: seats } },
+        { new: true },
+      )
+      .exec();
+  }
+
+  /**
+   * Plain atomic `$inc` used exclusively for seat compensation / cancellation restoration.
+   */
+  async restoreSeats(eventId: string, tickets: number): Promise<EventDocument | null> {
+    return this.eventModel
+      .findOneAndUpdate({ _id: eventId }, { $inc: { seatsAvailable: tickets } }, { new: true })
+      .exec();
+  }
+
   async findPaginated(
     filter: FilterQuery<EventDocument>,
     sort: Record<string, 1 | -1>,

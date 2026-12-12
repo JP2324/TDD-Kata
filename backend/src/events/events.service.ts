@@ -5,6 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Error as MongooseError, FilterQuery, Types } from 'mongoose';
+import { AddSeatsDto } from './dto/add-seats.dto';
 import { CreateEventDto } from './dto/create-event.dto';
 import {
   DEFAULT_EVENTS_LIMIT,
@@ -28,6 +29,8 @@ export interface PaginatedEventsResponse {
     totalPages: number;
   };
 }
+
+const MAX_SEATS_CAPACITY = 1_000_000;
 
 /**
  * Encapsulates event management business rules: event code normalization & uniqueness,
@@ -200,6 +203,29 @@ export class EventsService {
     }
 
     await this.eventsRepository.deleteById(id);
+  }
+
+  /**
+   * Atomically adds seats to an event while enforcing the 1,000,000 seatsAvailable cap.
+   * Adding seats to an event that has already started is intentionally permitted so admins
+   * can reconcile inventory records without affecting past-event booking rules.
+   */
+  async addSeats(id: string, dto: AddSeatsDto): Promise<EventResponse> {
+    this.assertValidObjectId(id);
+
+    const updated = await this.eventsRepository.incrementSeats(id, dto.seats, MAX_SEATS_CAPACITY);
+    if (updated) {
+      return this.toEventResponse(updated);
+    }
+
+    const existing = await this.eventsRepository.findById(id);
+    if (!existing) {
+      throw new NotFoundException('Event not found');
+    }
+
+    throw new BadRequestException(
+      `Adding ${dto.seats} seats would exceed the maximum capacity of ${MAX_SEATS_CAPACITY}`,
+    );
   }
 
   private async executePaginatedQuery(

@@ -15,6 +15,7 @@ import { Roles } from '../auth/decorators/roles.decorator';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Role } from '../users/enums/role.enum';
+import { AddSeatsDto } from './dto/add-seats.dto';
 import { CreateEventDto } from './dto/create-event.dto';
 import { PaginationQueryDto } from './dto/pagination-query.dto';
 import { SearchEventsDto } from './dto/search-events.dto';
@@ -63,5 +64,12 @@ export class EventsController {
   @HttpCode(HttpStatus.NO_CONTENT)
   remove(@Param('id') id: string): Promise<void> {
     return this.eventsService.remove(id);
+  }
+
+  @Post(':id/add-seats')
+  @Roles(Role.Admin)
+  @HttpCode(HttpStatus.OK)
+  addSeats(@Param('id') id: string, @Body() dto: AddSeatsDto): Promise<EventResponse> {
+    return this.eventsService.addSeats(id, dto);
   }
 }
