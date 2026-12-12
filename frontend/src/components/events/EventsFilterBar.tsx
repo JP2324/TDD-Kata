@@ -1,4 +1,4 @@
-import { AlertCircle, RotateCcw, Search, SlidersHorizontal } from 'lucide-react';
+import { AlertCircle, RotateCcw, Search, SlidersHorizontal, X } from 'lucide-react';
 import type { EventSortField, SortOrder } from '../../api/events.api';
 import { CATEGORY_LABELS, EVENT_CATEGORIES } from '../../lib/formatters';
 import type { EventCategory } from '../../types';
@@ -29,6 +29,20 @@ export interface EventsFilterBarProps {
 const CONTROL_CLASS =
   'block min-h-10 w-full rounded-[var(--radius-control)] border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 placeholder:text-neutral-500 transition-colors hover:border-neutral-400 focus:border-brand-600';
 
+const SORT_LABELS: Record<string, string> = {
+  'dateTime:asc': 'Date (soonest first)',
+  'dateTime:desc': 'Date (latest first)',
+  'ticketPrice:asc': 'Price (low to high)',
+  'ticketPrice:desc': 'Price (high to low)',
+};
+
+interface ActiveChip {
+  id: string;
+  label: string;
+  removeLabel: string;
+  onRemove: () => void;
+}
+
 export function EventsFilterBar({
   filters,
   rangeError,
@@ -38,6 +52,72 @@ export function EventsFilterBar({
   onClear,
 }: EventsFilterBarProps) {
   const sortValue = `${filters.sortBy}:${filters.order}`;
+
+  const activeChips: ActiveChip[] = [];
+  if (filters.name.trim()) {
+    activeChips.push({
+      id: 'name',
+      label: `Name: ${filters.name.trim()}`,
+      removeLabel: 'Remove name filter',
+      onRemove: () => onChange('name', ''),
+    });
+  }
+  if (filters.venue.trim()) {
+    activeChips.push({
+      id: 'venue',
+      label: `Venue: ${filters.venue.trim()}`,
+      removeLabel: 'Remove venue filter',
+      onRemove: () => onChange('venue', ''),
+    });
+  }
+  if (filters.category) {
+    activeChips.push({
+      id: 'category',
+      label: `Category: ${CATEGORY_LABELS[filters.category]}`,
+      removeLabel: 'Remove category filter',
+      onRemove: () => onChange('category', ''),
+    });
+  }
+  if (filters.dateFrom) {
+    activeChips.push({
+      id: 'dateFrom',
+      label: `From: ${filters.dateFrom}`,
+      removeLabel: 'Remove start date filter',
+      onRemove: () => onChange('dateFrom', ''),
+    });
+  }
+  if (filters.dateTo) {
+    activeChips.push({
+      id: 'dateTo',
+      label: `To: ${filters.dateTo}`,
+      removeLabel: 'Remove end date filter',
+      onRemove: () => onChange('dateTo', ''),
+    });
+  }
+  if (filters.minPrice !== '') {
+    activeChips.push({
+      id: 'minPrice',
+      label: `Min: $${filters.minPrice}`,
+      removeLabel: 'Remove minimum price filter',
+      onRemove: () => onChange('minPrice', ''),
+    });
+  }
+  if (filters.maxPrice !== '') {
+    activeChips.push({
+      id: 'maxPrice',
+      label: `Max: $${filters.maxPrice}`,
+      removeLabel: 'Remove maximum price filter',
+      onRemove: () => onChange('maxPrice', ''),
+    });
+  }
+  if (filters.sortBy !== 'dateTime' || filters.order !== 'asc') {
+    activeChips.push({
+      id: 'sort',
+      label: `Sort: ${SORT_LABELS[sortValue] ?? sortValue}`,
+      removeLabel: 'Remove sort filter',
+      onRemove: () => onSortChange('dateTime', 'asc'),
+    });
+  }
 
   return (
     <Card className="p-4 sm:p-5">
@@ -208,6 +288,36 @@ export function EventsFilterBar({
           />
         </div>
       </div>
+
+      {activeChips.length > 0 && (
+        <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-neutral-100 pt-3">
+          <ul aria-label="Active filters" className="flex flex-wrap items-center gap-2">
+            {activeChips.map((chip) => (
+              <li
+                key={chip.id}
+                className="inline-flex items-center gap-1 rounded-full bg-brand-50 py-1 pl-3 pr-1.5 text-xs font-semibold text-brand-700 ring-1 ring-inset ring-brand-600/15"
+              >
+                <span>{chip.label}</span>
+                <button
+                  type="button"
+                  onClick={chip.onRemove}
+                  aria-label={chip.removeLabel}
+                  className="inline-flex h-5 w-5 items-center justify-center rounded-full text-brand-700 transition-colors hover:bg-brand-100"
+                >
+                  <X className="h-3 w-3" aria-hidden="true" />
+                </button>
+              </li>
+            ))}
+          </ul>
+          <button
+            type="button"
+            onClick={onClear}
+            className="ml-auto text-xs font-semibold text-brand-700 underline-offset-2 hover:underline"
+          >
+            Clear all filters
+          </button>
+        </div>
+      )}
 
       {rangeError && (
         <div

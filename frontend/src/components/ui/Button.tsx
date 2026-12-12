@@ -46,7 +46,7 @@ export function Button({
       disabled={isDisabled}
       aria-busy={loading || undefined}
       className={[
-        'inline-flex items-center justify-center gap-2 font-semibold rounded-[var(--radius-control)] transition-colors cursor-pointer disabled:cursor-not-allowed',
+        'relative inline-flex items-center justify-center gap-2 font-semibold rounded-[var(--radius-control)] transition-colors cursor-pointer disabled:cursor-not-allowed',
         VARIANT_CLASSES[variant],
         SIZE_CLASSES[size],
         fullWidth ? 'w-full' : '',
@@ -56,8 +56,14 @@ export function Button({
         .join(' ')}
       {...props}
     >
-      {loading && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-      {children}
+      {loading && <Loader2 className="absolute h-4 w-4 animate-spin" aria-hidden="true" />}
+      <span
+        className={
+          loading ? 'inline-flex items-center gap-2 opacity-0' : 'inline-flex items-center gap-2'
+        }
+      >
+        {children}
+      </span>
     </button>
   );
 }
