@@ -7,6 +7,7 @@ import { Input } from '../components/ui/Input';
 import { PasswordInput } from '../components/ui/PasswordInput';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { toApiError } from '../lib/api-error';
 import { validateEmail } from '../lib/validators';
 
@@ -19,6 +20,8 @@ interface LocationState {
 }
 
 export function LoginPage() {
+  useDocumentTitle('Log in');
+
   const { login } = useAuth();
   const { showToast } = useToast();
   const navigate = useNavigate();

@@ -16,7 +16,7 @@ interface AuthLayoutProps {
  */
 export function AuthLayout({ title, subtitle, children, footer }: AuthLayoutProps) {
   return (
-    <main className="min-h-[calc(100vh-4rem)] bg-neutral-50">
+    <div className="min-h-[calc(100vh-4rem)] bg-neutral-50">
       <div className="mx-auto grid min-h-[calc(100vh-4rem)] max-w-6xl items-center gap-8 px-4 py-10 sm:px-6 lg:grid-cols-12 lg:px-8">
         <section
           aria-label="Platform highlights"
@@ -84,6 +84,6 @@ export function AuthLayout({ title, subtitle, children, footer }: AuthLayoutProp
           </Card>
         </section>
       </div>
-    </main>
+    </div>
   );
 }

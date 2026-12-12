@@ -24,7 +24,7 @@ export function AdminRoute({ children }: { children?: ReactNode }) {
 
   if (user.role !== 'admin') {
     return (
-      <main className="flex min-h-[65vh] items-center justify-center p-6">
+      <div className="flex min-h-[65vh] items-center justify-center p-6">
         <Card className="w-full max-w-md p-8 text-center space-y-5">
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-danger-50 text-danger-600">
             <ShieldAlert className="h-7 w-7" aria-hidden="true" />
@@ -46,7 +46,7 @@ export function AdminRoute({ children }: { children?: ReactNode }) {
             </Link>
           </div>
         </Card>
-      </main>
+      </div>
     );
   }
 

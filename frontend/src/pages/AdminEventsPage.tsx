@@ -22,6 +22,7 @@ import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { Pagination } from '../components/ui/Pagination';
 import { useToast } from '../context/ToastContext';
 import { useDebounce } from '../hooks/useDebounce';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { toApiError } from '../lib/api-error';
 import {
   CATEGORY_LABELS,
@@ -40,6 +41,8 @@ const PAGE_LIMIT = 12;
  * upcoming events (`dateTime > now`), so past events are not shown in this list.
  */
 export function AdminEventsPage() {
+  useDocumentTitle('Admin');
+
   const { showToast } = useToast();
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -173,7 +176,7 @@ export function AdminEventsPage() {
   const hasSearch = searchQuery.trim().length > 0;
 
   return (
-    <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
       <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-neutral-900 sm:text-3xl">
@@ -474,6 +477,6 @@ export function AdminEventsPage() {
         onConfirm={handleConfirmDelete}
         onCancel={handleCloseDelete}
       />
-    </main>
+    </div>
   );
 }

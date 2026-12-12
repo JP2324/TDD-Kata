@@ -14,6 +14,7 @@ import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { Pagination } from '../components/ui/Pagination';
 import { useDebounce } from '../hooks/useDebounce';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { toApiError } from '../lib/api-error';
 import type { Booking, EventItem, PaginationMeta } from '../types';
 
@@ -55,6 +56,8 @@ function validateFilterRanges(filters: EventFilterState): string | null {
 }
 
 export function EventsPage() {
+  useDocumentTitle('Events');
+
   const [filters, setFilters] = useState<EventFilterState>(INITIAL_EVENT_FILTERS);
   const [page, setPage] = useState(1);
   const [refreshTick, setRefreshTick] = useState(0);
@@ -190,7 +193,7 @@ export function EventsPage() {
   );
 
   return (
-    <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
       {/* Header */}
       <div className="mb-6 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
         <div>
@@ -297,6 +300,6 @@ export function EventsPage() {
         onBookingSuccess={handleBookingSuccess}
         onRefreshNeeded={triggerRefresh}
       />
-    </main>
+    </div>
   );
 }
