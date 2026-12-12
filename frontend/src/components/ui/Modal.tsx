@@ -6,6 +6,7 @@ export interface ModalProps {
   title: string;
   onClose: () => void;
   closeDisabled?: boolean;
+  describedById?: string;
   children: ReactNode;
 }
 
@@ -19,6 +20,7 @@ export function Modal({
   title,
   onClose,
   closeDisabled = false,
+  describedById,
   children,
 }: ModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -106,6 +108,7 @@ export function Modal({
     <dialog
       ref={dialogRef}
       aria-labelledby={titleId}
+      aria-describedby={describedById}
       {...closedByAttr}
       className="m-auto w-[calc(100%-2rem)] max-w-lg rounded-2xl border border-neutral-200 bg-white p-0 text-neutral-900 shadow-2xl"
     >

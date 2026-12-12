@@ -26,19 +26,25 @@ export interface EventItem {
 }
 
 export type BookingEventSummary = Omit<EventItem, 'seatsAvailable'>;
+export type EventSummary = BookingEventSummary;
 
 export type BookingStatus = 'confirmed' | 'cancelled';
 
 export interface Booking {
   id: string;
   user?: string;
-  event: BookingEventSummary | null;
+  event: EventSummary | null;
   tickets: number;
   totalPrice: number;
   bookedAt: string;
   status: BookingStatus;
   cancelledAt?: string | null;
   canCancel?: boolean;
+}
+
+export interface UserBooking extends Booking {
+  cancelledAt: string | null;
+  canCancel: boolean;
 }
 
 export interface PaginationMeta {
