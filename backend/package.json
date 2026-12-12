@@ -20,7 +20,8 @@
     "test:cov:e2e": "cross-env NODE_ENV=test jest --config ./test/jest-e2e.json --runInBand --coverage --coverageDirectory=./coverage/e2e --coverageReporters=json",
     "test:cov:all": "npm run test:cov:unit && npm run test:cov:e2e && node scripts/merge-coverage.js",
     "test:e2e": "cross-env NODE_ENV=test jest --config ./test/jest-e2e.json --runInBand",
-    "seed:admin": "ts-node -r tsconfig-paths/register src/database/seed-admin.cli.ts"
+    "seed:admin": "ts-node -r tsconfig-paths/register src/database/seed-admin.cli.ts",
+    "docs:openapi": "ts-node -r tsconfig-paths/register src/docs/generate-openapi.ts"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.1",
@@ -30,6 +31,7 @@
     "@nestjs/mongoose": "^11.0.1",
     "@nestjs/passport": "^11.0.5",
     "@nestjs/platform-express": "^11.0.1",
+    "@nestjs/swagger": "^11.4.8",
     "@nestjs/throttler": "^6.4.0",
     "bcryptjs": "^2.4.3",
     "class-transformer": "^0.5.1",
@@ -85,7 +87,8 @@
       "!**/*.dto.ts",
       "!**/*.schema.ts",
       "!**/*.enum.ts",
-      "!database/seed-admin.cli.ts"
+      "!database/seed-admin.cli.ts",
+      "!docs/generate-openapi.ts"
     ],
     "coverageDirectory": "../coverage",
     "coverageReporters": [

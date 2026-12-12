@@ -17,7 +17,8 @@
     "!src/**/*.dto.ts",
     "!src/**/*.schema.ts",
     "!src/**/*.enum.ts",
-    "!src/database/seed-admin.cli.ts"
+    "!src/database/seed-admin.cli.ts",
+    "!src/docs/generate-openapi.ts"
   ],
   "coverageDirectory": "./coverage/e2e"
 }

@@ -1,3 +1,4 @@
+import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import { IsInt, IsOptional, Max, Min } from 'class-validator';
 
@@ -30,12 +31,14 @@ export function toStrictNumber(value: unknown): unknown {
  * Shared bounded pagination query parameters for event list and search endpoints.
  */
 export class PaginationQueryDto {
+  @ApiPropertyOptional({ minimum: 1, default: DEFAULT_EVENTS_PAGE })
   @IsOptional()
   @Transform(({ value }: { value: unknown }) => toStrictNumber(value))
   @IsInt()
   @Min(1)
   page?: number;
 
+  @ApiPropertyOptional({ minimum: 1, maximum: MAX_EVENTS_LIMIT, default: DEFAULT_EVENTS_LIMIT })
   @IsOptional()
   @Transform(({ value }: { value: unknown }) => toStrictNumber(value))
   @IsInt()

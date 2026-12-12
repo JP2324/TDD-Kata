@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { Express, json, urlencoded } from 'express';
 import helmet from 'helmet';
 import { HttpExceptionFilter } from './common/filters/http-exception.filter';
+import { setupSwagger } from './docs/swagger.setup';
 
 const DEFAULT_CORS_ORIGINS = ['http://localhost:5173'];
 const MAX_BODY_SIZE = '100kb';
@@ -53,4 +54,5 @@ export function configureApp(app: INestApplication): void {
   );
 
   app.useGlobalFilters(new HttpExceptionFilter());
+  setupSwagger(app);
 }

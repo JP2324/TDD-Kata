@@ -1,3 +1,4 @@
+import { ApiProperty } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import { IsEmail, IsNotEmpty, IsString } from 'class-validator';
 
@@ -5,6 +6,7 @@ import { IsEmail, IsNotEmpty, IsString } from 'class-validator';
  * Validated payload for email/password login.
  */
 export class LoginDto {
+  @ApiProperty({ example: 'jane@example.com' })
   @Transform(({ value }: { value: unknown }) =>
     typeof value === 'string' ? value.trim().toLowerCase() : value,
   )
@@ -12,6 +14,7 @@ export class LoginDto {
   @IsEmail()
   email!: string;
 
+  @ApiProperty({ example: 'StrongPassword123!' })
   @IsString()
   @IsNotEmpty()
   password!: string;
