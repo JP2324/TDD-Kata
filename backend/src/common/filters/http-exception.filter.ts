@@ -102,13 +102,27 @@ export class HttpExceptionFilter implements ExceptionFilter {
     }
 
     const message = this.extractHttpMessage(exception, exceptionResponse);
+    const customCode = this.extractCustomCode(exceptionResponse);
     const body: ErrorPayload = {
       error: {
-        code: this.mapStatusToCode(status),
+        code: customCode ?? this.mapStatusToCode(status),
         message,
       },
     };
     response.status(status).json(body);
+  }
+
+  private extractCustomCode(exceptionResponse: string | object): string | undefined {
+    if (
+      typeof exceptionResponse === 'object' &&
+      exceptionResponse !== null &&
+      'code' in exceptionResponse &&
+      typeof exceptionResponse.code === 'string'
+    ) {
+      const trimmed = exceptionResponse.code.trim();
+      return trimmed.length > 0 ? trimmed : undefined;
+    }
+    return undefined;
   }
 
   private extractHttpMessage(exception: HttpException, exceptionResponse: string | object): string {
