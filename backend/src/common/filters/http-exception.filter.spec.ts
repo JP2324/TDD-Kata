@@ -234,4 +234,67 @@ describe('HttpExceptionFilter', () => {
       },
     });
   });
+
+  it('handles non-Error thrown values, fallback HttpException messages, and unmapped status codes (targets http-exception.filter.ts:80,151,168-169)', () => {
+    const { host, response } = createMockHost();
+    filter.catch('unexpected-string-failure', host);
+    expect(response.status).toHaveBeenCalledWith(HttpStatus.INTERNAL_SERVER_ERROR);
+    expect(loggerErrorSpy).toHaveBeenCalled();
+
+    const { host: host2, response: response2 } = createMockHost();
+    const unmappedHttp = new HttpException({ statusCode: 599 }, 599);
+    filter.catch(unmappedHttp, host2);
+    expect(response2.status).toHaveBeenCalledWith(599);
+    expect(response2.json).toHaveBeenCalledWith({
+      error: {
+        code: 'ERROR',
+        message: unmappedHttp.message,
+      },
+    });
+
+    const { host: host3, response: response3 } = createMockHost();
+    const serviceUnavailable = new HttpException(
+      'Temporarily down',
+      HttpStatus.SERVICE_UNAVAILABLE,
+    );
+    filter.catch(serviceUnavailable, host3);
+    expect(response3.json).toHaveBeenCalledWith({
+      error: {
+        code: 'SERVICE_UNAVAILABLE',
+        message: 'Temporarily down',
+      },
+    });
+  });
+
+  it('handles Mongo 11000 without keyPattern/keyValue, plain CastError objects, and PayloadTooLargeError (targets http-exception.filter.ts:66-75,193,200-216)', () => {
+    const { host, response } = createMockHost();
+    filter.catch({ code: 11000 }, host);
+    expect(response.status).toHaveBeenCalledWith(HttpStatus.CONFLICT);
+    expect(response.json).toHaveBeenCalledWith({
+      error: {
+        code: 'CONFLICT',
+        message: 'A record with this value already exists',
+      },
+    });
+
+    const { host: host2, response: response2 } = createMockHost();
+    filter.catch({ name: 'CastError' }, host2);
+    expect(response2.status).toHaveBeenCalledWith(HttpStatus.BAD_REQUEST);
+    expect(response2.json).toHaveBeenCalledWith({
+      error: {
+        code: 'INVALID_ID',
+        message: 'Invalid identifier format',
+      },
+    });
+
+    const { host: host3, response: response3 } = createMockHost();
+    filter.catch({ type: 'entity.too.large', status: 413 }, host3);
+    expect(response3.status).toHaveBeenCalledWith(HttpStatus.PAYLOAD_TOO_LARGE);
+    expect(response3.json).toHaveBeenCalledWith({
+      error: {
+        code: 'PAYLOAD_TOO_LARGE',
+        message: 'Request payload exceeds the maximum allowed size',
+      },
+    });
+  });
 });
