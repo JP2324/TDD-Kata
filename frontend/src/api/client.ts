@@ -25,11 +25,18 @@ function isPublicAuthPath(url?: string): boolean {
 }
 
 /**
+ * Returns the trimmed API base URL from Vite env (empty string if unset).
+ */
+export function getApiBaseUrl(): string {
+  return (import.meta.env.VITE_API_BASE_URL ?? '').trim();
+}
+
+/**
  * Creates a configured Axios instance with Bearer token injection and
  * single-shot 401 session invalidation. Fails fast when `VITE_API_BASE_URL` is absent.
  */
 export function createApiClient(rawBaseUrl?: string): AxiosInstance {
-  const baseURL = (rawBaseUrl ?? import.meta.env.VITE_API_BASE_URL ?? '').trim();
+  const baseURL = (rawBaseUrl ?? getApiBaseUrl()).trim();
   if (!baseURL) {
     throw new Error(
       'Missing required environment variable: VITE_API_BASE_URL. Create frontend/.env from frontend/.env.example.',
@@ -76,4 +83,23 @@ export function createApiClient(rawBaseUrl?: string): AxiosInstance {
   return client;
 }
 
-export const apiClient = createApiClient();
+let cachedClient: AxiosInstance | null = null;
+
+function getDefaultClient(): AxiosInstance {
+  if (!cachedClient) {
+    cachedClient = createApiClient();
+  }
+  return cachedClient;
+}
+
+/**
+ * Lazily initialized singleton client so importing API modules never crashes
+ * before React can mount the missing-configuration fallback screen.
+ */
+export const apiClient: AxiosInstance = new Proxy({} as AxiosInstance, {
+  get(_target, prop, receiver) {
+    const instance = getDefaultClient();
+    const value: unknown = Reflect.get(instance, prop, receiver);
+    return typeof value === 'function' ? value.bind(instance) : value;
+  },
+});

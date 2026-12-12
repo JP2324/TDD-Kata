@@ -1,5 +1,7 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { getApiBaseUrl } from './api/client';
 import { AdminRoute } from './components/AdminRoute';
+import { ConfigErrorScreen } from './components/ConfigErrorScreen';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { GuestRoute } from './components/GuestRoute';
 import { Navbar } from './components/Navbar';
@@ -15,6 +17,10 @@ import { NotFoundPage } from './pages/NotFoundPage';
 import { RegisterPage } from './pages/RegisterPage';
 
 export function App() {
+  if (!getApiBaseUrl()) {
+    return <ConfigErrorScreen variableName="VITE_API_BASE_URL" />;
+  }
+
   return (
     <ErrorBoundary>
       <BrowserRouter>
