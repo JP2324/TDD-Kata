@@ -95,8 +95,20 @@ describe('AdminEventsPage', () => {
     resolveList(
       makePaginated([
         makeEvent({ id: 'e1', name: 'Rock Night', seatsAvailable: 50 }),
-        makeEvent({ id: 'e2', eventCode: 'SOLD-01', name: 'Sold Out Show', seatsAvailable: 0 }),
-        makeEvent({ id: 'e3', eventCode: 'PAST-01', name: 'Started Gig', dateTime: pastDate }),
+        makeEvent({
+          id: 'e2',
+          eventCode: 'SOLD-01',
+          name: 'Sold Out Show',
+          ticketPrice: 0,
+          seatsAvailable: 0,
+        }),
+        makeEvent({
+          id: 'e3',
+          eventCode: 'PAST-01',
+          name: 'Started Gig',
+          ticketPrice: 25,
+          dateTime: pastDate,
+        }),
       ]),
     );
 
