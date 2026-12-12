@@ -4,12 +4,30 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { Error as MongooseError, Types } from 'mongoose';
+import { Error as MongooseError, FilterQuery, Types } from 'mongoose';
 import { CreateEventDto } from './dto/create-event.dto';
+import {
+  DEFAULT_EVENTS_LIMIT,
+  DEFAULT_EVENTS_PAGE,
+  PaginationQueryDto,
+} from './dto/pagination-query.dto';
+import { SearchEventsDto } from './dto/search-events.dto';
 import { UpdateEventDto } from './dto/update-event.dto';
+import { EventSortBy, SortOrder } from './enums/event-sort.enum';
+import { buildEventsSort, buildUpcomingEventsFilter } from './events-query.builder';
 import { normalizeEventCode, parseFutureEventDate, roundTicketPrice } from './events.helpers';
 import { EventsRepository, UpdateEventData } from './events.repository';
 import { EventDocument, EventResponse } from './schemas/event.schema';
+
+export interface PaginatedEventsResponse {
+  data: EventResponse[];
+  meta: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
+}
 
 /**
  * Encapsulates event management business rules: event code normalization & uniqueness,
@@ -50,6 +68,31 @@ export class EventsService {
       }
       throw error;
     }
+  }
+
+  /**
+   * Lists upcoming events sorted chronologically by `dateTime` ascending with bounded pagination.
+   */
+  async list(
+    query: PaginationQueryDto = {},
+    now: Date = new Date(),
+  ): Promise<PaginatedEventsResponse> {
+    const filter = buildUpcomingEventsFilter({}, now);
+    const sort = buildEventsSort(EventSortBy.DateTime, SortOrder.Asc);
+    return this.executePaginatedQuery(filter, sort, query);
+  }
+
+  /**
+   * Searches upcoming events using combinable filters, escaped regex matching, sorting,
+   * and bounded pagination.
+   */
+  async search(
+    query: SearchEventsDto = {},
+    now: Date = new Date(),
+  ): Promise<PaginatedEventsResponse> {
+    const filter = buildUpcomingEventsFilter(query, now);
+    const sort = buildEventsSort(query.sortBy, query.order);
+    return this.executePaginatedQuery(filter, sort, query);
   }
 
   /**
@@ -157,6 +200,31 @@ export class EventsService {
     }
 
     await this.eventsRepository.deleteById(id);
+  }
+
+  private async executePaginatedQuery(
+    filter: FilterQuery<EventDocument>,
+    sort: Record<string, 1 | -1>,
+    query: PaginationQueryDto,
+  ): Promise<PaginatedEventsResponse> {
+    const page = query.page ?? DEFAULT_EVENTS_PAGE;
+    const limit = query.limit ?? DEFAULT_EVENTS_LIMIT;
+    const skip = (page - 1) * limit;
+
+    const [events, total] = await Promise.all([
+      this.eventsRepository.findPaginated(filter, sort, skip, limit),
+      this.eventsRepository.count(filter),
+    ]);
+
+    return {
+      data: events.map((event) => this.toEventResponse(event)),
+      meta: {
+        page,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit),
+      },
+    };
   }
 
   private assertValidObjectId(id: string): void {

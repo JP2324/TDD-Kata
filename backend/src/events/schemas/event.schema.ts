@@ -55,3 +55,10 @@ export class Event {
 }
 
 export const EventSchema = SchemaFactory.createForClass(Event);
+
+// `{ dateTime: 1 }` is already indexed on the property for upcoming event queries.
+// Compound `{ category: 1, dateTime: 1 }` supports category filtering sorted by upcoming dateTime.
+// `{ ticketPrice: 1 }` supports price-range filtering and price sorting.
+// No MongoDB text index is added because substring case-insensitive regex matching is required by the spec.
+EventSchema.index({ category: 1, dateTime: 1 });
+EventSchema.index({ ticketPrice: 1 });

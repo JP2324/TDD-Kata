@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model, Types } from 'mongoose';
+import { FilterQuery, Model, Types } from 'mongoose';
 import { BookingStatus } from '../bookings/enums/booking-status.enum';
 import { Booking, BookingDocument } from '../bookings/schemas/booking.schema';
 import { EventCategory } from './enums/event-category.enum';
@@ -53,6 +53,19 @@ export class EventsRepository {
 
   async deleteById(id: string): Promise<EventDocument | null> {
     return this.eventModel.findByIdAndDelete(id).exec();
+  }
+
+  async findPaginated(
+    filter: FilterQuery<EventDocument>,
+    sort: Record<string, 1 | -1>,
+    skip: number,
+    limit: number,
+  ): Promise<EventDocument[]> {
+    return this.eventModel.find(filter).sort(sort).skip(skip).limit(limit).exec();
+  }
+
+  async count(filter: FilterQuery<EventDocument>): Promise<number> {
+    return this.eventModel.countDocuments(filter).exec();
   }
 
   async countConfirmedByEvent(eventId: string): Promise<number> {

@@ -8,6 +8,7 @@ import {
   Param,
   Post,
   Put,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 import { Roles } from '../auth/decorators/roles.decorator';
@@ -15,13 +16,15 @@ import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Role } from '../users/enums/role.enum';
 import { CreateEventDto } from './dto/create-event.dto';
+import { PaginationQueryDto } from './dto/pagination-query.dto';
+import { SearchEventsDto } from './dto/search-events.dto';
 import { UpdateEventDto } from './dto/update-event.dto';
-import { EventsService } from './events.service';
+import { EventsService, PaginatedEventsResponse } from './events.service';
 import { EventResponse } from './schemas/event.schema';
 
 /**
- * Exposes protected event endpoints. Static routes (such as `GET search` in Phase 3)
- * must always be declared before `:id` parameter routes.
+ * Exposes protected event endpoints. Static routes (`GET ""` and `GET "search"`)
+ * are declared before `:id` parameter routes so they are never shadowed.
  */
 @Controller('events')
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -34,7 +37,15 @@ export class EventsController {
     return this.eventsService.create(dto);
   }
 
-  // Static GET routes (list, search) will be declared here before `:id` in Phase 3.
+  @Get()
+  list(@Query() query: PaginationQueryDto): Promise<PaginatedEventsResponse> {
+    return this.eventsService.list(query);
+  }
+
+  @Get('search')
+  search(@Query() query: SearchEventsDto): Promise<PaginatedEventsResponse> {
+    return this.eventsService.search(query);
+  }
 
   @Get(':id')
   findById(@Param('id') id: string): Promise<EventResponse> {
