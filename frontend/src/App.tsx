@@ -12,7 +12,7 @@ import { ToastProvider } from './context/ToastContext';
 import { AdminEventsPlaceholderPage } from './pages/AdminEventsPlaceholderPage';
 import { EventsPage } from './pages/EventsPage';
 import { LoginPage } from './pages/LoginPage';
-import { MyBookingsPlaceholderPage } from './pages/MyBookingsPlaceholderPage';
+import { MyBookingsPage } from './pages/MyBookingsPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { RegisterPage } from './pages/RegisterPage';
 
@@ -31,7 +31,7 @@ export function App() {
               <Routes>
                 <Route element={<ProtectedRoute />}>
                   <Route path="/" element={<EventsPage />} />
-                  <Route path="/my-bookings" element={<MyBookingsPlaceholderPage />} />
+                  <Route path="/my-bookings" element={<MyBookingsPage />} />
                 </Route>
                 <Route element={<AdminRoute />}>
                   <Route path="/admin/events" element={<AdminEventsPlaceholderPage />} />
