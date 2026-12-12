@@ -172,4 +172,50 @@ describe('HttpExceptionFilter', () => {
     expect(JSON.stringify(body)).not.toContain('stack');
     expect(loggerErrorSpy).toHaveBeenCalled();
   });
+
+  it('uses a custom error code when provided in an HttpException response object', () => {
+    const { host, response } = createMockHost();
+    const soldOut = new ConflictException({
+      code: 'SOLD_OUT',
+      message: 'This event is sold out',
+    });
+
+    filter.catch(soldOut, host);
+
+    expect(response.status).toHaveBeenCalledWith(HttpStatus.CONFLICT);
+    expect(response.json).toHaveBeenCalledWith({
+      error: {
+        code: 'SOLD_OUT',
+        message: 'This event is sold out',
+      },
+    });
+  });
+
+  it('falls back to status-based default code when HttpException response object omits or blanks code', () => {
+    const { host, response } = createMockHost();
+    const withoutCode = new ConflictException({ message: 'Duplicate entry' });
+
+    filter.catch(withoutCode, host);
+
+    expect(response.status).toHaveBeenCalledWith(HttpStatus.CONFLICT);
+    expect(response.json).toHaveBeenCalledWith({
+      error: {
+        code: 'CONFLICT',
+        message: 'Duplicate entry',
+      },
+    });
+
+    const { host: host2, response: response2 } = createMockHost();
+    const blankCode = new BadRequestException({ code: '   ', message: 'Invalid input' });
+
+    filter.catch(blankCode, host2);
+
+    expect(response2.status).toHaveBeenCalledWith(HttpStatus.BAD_REQUEST);
+    expect(response2.json).toHaveBeenCalledWith({
+      error: {
+        code: 'BAD_REQUEST',
+        message: 'Invalid input',
+      },
+    });
+  });
 });
