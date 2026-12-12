@@ -5,6 +5,7 @@ import { MongooseModule } from '@nestjs/mongoose';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AuthModule } from './auth/auth.module';
 import { BookingsModule } from './bookings/bookings.module';
+import { validateEnv } from './config/env.validation';
 import { assertSafeTestMongoUri } from './config/test-db.guard';
 import { EventsModule } from './events/events.module';
 
@@ -12,6 +13,7 @@ import { EventsModule } from './events/events.module';
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
+      validate: validateEnv,
     }),
     MongooseModule.forRootAsync({
       inject: [ConfigService],
