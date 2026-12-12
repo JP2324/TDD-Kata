@@ -63,6 +63,17 @@ export class HttpExceptionFilter implements ExceptionFilter {
       return;
     }
 
+    if (this.isPayloadTooLargeError(exception)) {
+      const body: ErrorPayload = {
+        error: {
+          code: 'PAYLOAD_TOO_LARGE',
+          message: 'Request payload exceeds the maximum allowed size',
+        },
+      };
+      response.status(HttpStatus.PAYLOAD_TOO_LARGE).json(body);
+      return;
+    }
+
     if (exception instanceof Error) {
       this.logger.error(exception.message, exception.stack);
     } else {
@@ -192,5 +203,15 @@ export class HttpExceptionFilter implements ExceptionFilter {
       'name' in exception &&
       exception.name === 'CastError'
     );
+  }
+
+  private isPayloadTooLargeError(exception: unknown): boolean {
+    if (typeof exception !== 'object' || exception === null) {
+      return false;
+    }
+    const hasEntityTooLargeType = 'type' in exception && exception.type === 'entity.too.large';
+    const has413Status =
+      'status' in exception && exception.status === Number(HttpStatus.PAYLOAD_TOO_LARGE);
+    return hasEntityTooLargeType || has413Status;
   }
 }

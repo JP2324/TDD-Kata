@@ -28,7 +28,7 @@ export async function createTestApp(options: CreateTestAppOptions = {}): Promise
     controllers: options.extraControllers ?? [],
   }).compile();
 
-  const app = moduleFixture.createNestApplication();
+  const app = moduleFixture.createNestApplication({ bodyParser: false });
   configureApp(app);
   await app.init();
 

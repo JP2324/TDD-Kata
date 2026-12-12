@@ -29,6 +29,9 @@ import { EventsModule } from './events/events.module';
         return { uri };
       },
     }),
+    // Global rate limit: 100 requests per minute per client IP.
+    // Auth register/login override this to 10/min via @Throttle on AuthController.
+    // Disabled in NODE_ENV=test unless ENABLE_THROTTLER_IN_TEST=true (used by security.e2e-spec.ts).
     ThrottlerModule.forRoot({
       throttlers: [
         {
@@ -36,7 +39,8 @@ import { EventsModule } from './events/events.module';
           limit: 100,
         },
       ],
-      skipIf: () => process.env.NODE_ENV === 'test',
+      skipIf: () =>
+        process.env.NODE_ENV === 'test' && process.env.ENABLE_THROTTLER_IN_TEST !== 'true',
     }),
     AuthModule,
     EventsModule,
