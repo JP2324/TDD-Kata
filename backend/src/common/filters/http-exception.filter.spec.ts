@@ -9,6 +9,7 @@ import {
   NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
+import { ThrottlerException } from '@nestjs/throttler';
 import { Error as MongooseError } from 'mongoose';
 import { HttpExceptionFilter } from './http-exception.filter';
 
@@ -215,6 +216,21 @@ describe('HttpExceptionFilter', () => {
       error: {
         code: 'BAD_REQUEST',
         message: 'Invalid input',
+      },
+    });
+  });
+
+  it('maps 429 ThrottlerException to TOO_MANY_REQUESTS', () => {
+    const { host, response } = createMockHost();
+    const throttlerError = new ThrottlerException('ThrottlerException: Too Many Requests');
+
+    filter.catch(throttlerError, host);
+
+    expect(response.status).toHaveBeenCalledWith(HttpStatus.TOO_MANY_REQUESTS);
+    expect(response.json).toHaveBeenCalledWith({
+      error: {
+        code: 'TOO_MANY_REQUESTS',
+        message: 'ThrottlerException: Too Many Requests',
       },
     });
   });
