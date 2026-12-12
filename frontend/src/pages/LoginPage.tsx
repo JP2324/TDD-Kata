@@ -1,9 +1,10 @@
-import { AlertCircle, Eye, EyeOff } from 'lucide-react';
+import { AlertCircle } from 'lucide-react';
 import { type FormEvent, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { AuthLayout } from '../components/AuthLayout';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
+import { PasswordInput } from '../components/ui/PasswordInput';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { toApiError } from '../lib/api-error';
@@ -25,7 +26,6 @@ export function LoginPage() {
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
 
   const [emailError, setEmailError] = useState<string | null>(null);
   const [passwordError, setPasswordError] = useState<string | null>(null);
@@ -150,11 +150,10 @@ export function LoginPage() {
           }}
         />
 
-        <Input
+        <PasswordInput
           ref={passwordRef}
           label="Password"
           name="password"
-          type={showPassword ? 'text' : 'password'}
           autoComplete="current-password"
           enterKeyHint="done"
           placeholder="Enter your password"
@@ -165,21 +164,6 @@ export function LoginPage() {
             setTouched((prev) => ({ ...prev, password: true }));
             setPasswordError(validateLoginPassword(password));
           }}
-          rightAdornment={
-            <button
-              type="button"
-              onClick={() => setShowPassword((visible) => !visible)}
-              aria-label={showPassword ? 'Hide password' : 'Show password'}
-              aria-pressed={showPassword}
-              className="rounded-md p-1.5 text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-neutral-800"
-            >
-              {showPassword ? (
-                <EyeOff className="h-4 w-4" aria-hidden="true" />
-              ) : (
-                <Eye className="h-4 w-4" aria-hidden="true" />
-              )}
-            </button>
-          }
         />
 
         <div className="pt-1">

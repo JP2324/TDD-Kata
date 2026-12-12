@@ -1,9 +1,10 @@
-import { AlertCircle, Eye, EyeOff } from 'lucide-react';
+import { AlertCircle } from 'lucide-react';
 import { type FormEvent, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AuthLayout } from '../components/AuthLayout';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
+import { PasswordInput } from '../components/ui/PasswordInput';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { toApiError } from '../lib/api-error';
@@ -37,9 +38,6 @@ export function RegisterPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   const [errors, setErrors] = useState<RegisterErrors>({
     name: null,
@@ -229,11 +227,10 @@ export function RegisterPage() {
           }}
         />
 
-        <Input
+        <PasswordInput
           ref={passwordRef}
           label="Password"
           name="password"
-          type={showPassword ? 'text' : 'password'}
           autoComplete="new-password"
           enterKeyHint="next"
           hint="8 to 72 characters"
@@ -245,33 +242,19 @@ export function RegisterPage() {
             setTouched((prev) => ({ ...prev, password: true }));
             setErrors((prev) => ({ ...prev, password: validatePassword(password) }));
           }}
-          rightAdornment={
-            <button
-              type="button"
-              onClick={() => setShowPassword((visible) => !visible)}
-              aria-label={showPassword ? 'Hide password' : 'Show password'}
-              aria-pressed={showPassword}
-              className="rounded-md p-1.5 text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-neutral-800"
-            >
-              {showPassword ? (
-                <EyeOff className="h-4 w-4" aria-hidden="true" />
-              ) : (
-                <Eye className="h-4 w-4" aria-hidden="true" />
-              )}
-            </button>
-          }
         />
 
-        <Input
+        <PasswordInput
           ref={confirmRef}
           label="Confirm password"
           name="confirmPassword"
-          type={showConfirmPassword ? 'text' : 'password'}
           autoComplete="new-password"
           enterKeyHint="done"
           placeholder="Re-enter your password"
           value={confirmPassword}
           error={errors.confirmPassword}
+          showLabel="Show password confirmation"
+          hideLabel="Hide password confirmation"
           onChange={(e) => handleConfirmChange(e.target.value)}
           onBlur={() => {
             setTouched((prev) => ({ ...prev, confirmPassword: true }));
@@ -280,23 +263,6 @@ export function RegisterPage() {
               confirmPassword: validateConfirmPassword(password, confirmPassword),
             }));
           }}
-          rightAdornment={
-            <button
-              type="button"
-              onClick={() => setShowConfirmPassword((visible) => !visible)}
-              aria-label={
-                showConfirmPassword ? 'Hide password confirmation' : 'Show password confirmation'
-              }
-              aria-pressed={showConfirmPassword}
-              className="rounded-md p-1.5 text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-neutral-800"
-            >
-              {showConfirmPassword ? (
-                <EyeOff className="h-4 w-4" aria-hidden="true" />
-              ) : (
-                <Eye className="h-4 w-4" aria-hidden="true" />
-              )}
-            </button>
-          }
         />
 
         <div className="pt-1">
