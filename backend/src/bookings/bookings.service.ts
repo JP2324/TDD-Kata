@@ -1,17 +1,20 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { Error as MongooseError, Types } from 'mongoose';
+import { DEFAULT_EVENTS_PAGE } from '../events/dto/pagination-query.dto';
 import { EventCategory } from '../events/enums/event-category.enum';
 import { EventsRepository } from '../events/events.repository';
 import { EventDocument } from '../events/schemas/event.schema';
-import { calculateTotalPrice } from './bookings.helpers';
+import { calculateTotalPrice, canCancelBooking } from './bookings.helpers';
 import { BookingsRepository } from './bookings.repository';
 import { CreateBookingDto } from './dto/create-booking.dto';
+import { DEFAULT_MY_BOOKINGS_LIMIT, MyBookingsQueryDto } from './dto/my-bookings-query.dto';
 import { BookingStatus } from './enums/booking-status.enum';
 import { BookingDocument } from './schemas/booking.schema';
 
@@ -35,10 +38,36 @@ export interface BookingResponse {
   status: BookingStatus;
 }
 
+export interface CancelledBookingResponse extends BookingResponse {
+  cancelledAt: Date;
+}
+
+export interface MyBookingItemResponse {
+  id: string;
+  tickets: number;
+  totalPrice: number;
+  bookedAt: Date;
+  status: BookingStatus;
+  cancelledAt: Date | null;
+  event: BookingEventSummary | null;
+  canCancel: boolean;
+}
+
+export interface PaginatedBookingsResponse {
+  data: MyBookingItemResponse[];
+  meta: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
+}
+
 /**
- * Handles concurrency-safe ticket booking workflows.
+ * Handles concurrency-safe ticket booking, race-safe cancellation, and caller-scoped
+ * booking history queries.
  *
- * Error contract:
+ * Booking error contract:
  * - invalid `tickets` value -> 400 `VALIDATION_ERROR` (enforced by ValidationPipe/DTO)
  * - `tickets > seatsAvailable` (when `seatsAvailable > 0`) -> 400 `INSUFFICIENT_SEATS` (names remaining seats)
  * - `seatsAvailable === 0` -> 409 `SOLD_OUT`
@@ -115,6 +144,132 @@ export class BookingsService {
     }
   }
 
+  /**
+   * Cancels a confirmed booking owned by `userId` and restores seats exactly once.
+   *
+   * Order of checks:
+   * 1. Malformed booking id -> 400 `INVALID_ID`
+   * 2. Booking not found -> 404 `NOT_FOUND`
+   * 3. Owner mismatch (`booking.user !== userId`) -> 403 `FORBIDDEN` (no admin exception)
+   * 4. Booking already cancelled -> 409 `ALREADY_CANCELLED`
+   * 5. Event already started (`event.dateTime <= now`) -> 409 `EVENT_STARTED`
+   * 6. Atomic conditional flip (`confirmed -> cancelled`, setting `cancelledAt`);
+   *    if a concurrent cancel won (`null`), throw 409 `ALREADY_CANCELLED` without restoring seats.
+   * 7. Only after a successful flip, restore seats via `EventsRepository.restoreSeats`.
+   * 8. Compensation: if `restoreSeats` throws, revert booking to `confirmed`, log errors
+   *    (without secrets), and rethrow the original error even if revert also fails.
+   */
+  async cancel(
+    bookingId: string,
+    userId: string,
+    now: Date = new Date(),
+  ): Promise<CancelledBookingResponse> {
+    if (!Types.ObjectId.isValid(bookingId)) {
+      throw new MongooseError.CastError('ObjectId', bookingId, '_id');
+    }
+
+    const booking = await this.bookingsRepository.findByIdWithEvent(bookingId);
+    if (!booking) {
+      throw new NotFoundException('Booking not found');
+    }
+
+    if (booking.user.toHexString() !== userId) {
+      throw new ForbiddenException('You can only cancel your own bookings');
+    }
+
+    if (booking.status === BookingStatus.Cancelled) {
+      throw new ConflictException({
+        code: 'ALREADY_CANCELLED',
+        message: 'This booking has already been cancelled',
+      });
+    }
+
+    if (!booking.event || booking.event.dateTime.getTime() <= now.getTime()) {
+      throw new ConflictException({
+        code: 'EVENT_STARTED',
+        message: 'Cannot cancel a booking after the event has started',
+      });
+    }
+
+    const cancelled = await this.bookingsRepository.cancelIfConfirmed(bookingId, userId, now);
+    if (!cancelled) {
+      throw new ConflictException({
+        code: 'ALREADY_CANCELLED',
+        message: 'This booking has already been cancelled',
+      });
+    }
+
+    const eventId = booking.event.id;
+    try {
+      await this.eventsRepository.restoreSeats(eventId, cancelled.tickets);
+    } catch (restoreError: unknown) {
+      this.logger.error(
+        `Failed to restore ${cancelled.tickets} seats for event ${eventId} after cancelling booking ${bookingId}`,
+        restoreError instanceof Error ? restoreError.stack : String(restoreError),
+      );
+      try {
+        await this.bookingsRepository.revertCancellation(bookingId, userId);
+      } catch (revertError: unknown) {
+        this.logger.error(
+          `Failed to revert cancellation for booking ${bookingId} after seat restore failure`,
+          revertError instanceof Error ? revertError.stack : String(revertError),
+        );
+      }
+      throw restoreError;
+    }
+
+    const populatedEvent = cancelled.event ?? booking.event;
+    return {
+      id: cancelled.id,
+      user: cancelled.user.toHexString(),
+      event: this.toEventSummary(populatedEvent),
+      tickets: cancelled.tickets,
+      totalPrice: cancelled.totalPrice,
+      bookedAt: cancelled.bookedAt,
+      status: cancelled.status,
+      cancelledAt: cancelled.cancelledAt ?? now,
+    };
+  }
+
+  /**
+   * Lists the authenticated caller's bookings sorted newest-first (`bookedAt desc, _id desc`)
+   * with bounded pagination, optional status filtering, computed `canCancel` flag, and
+   * safe `event: null` handling if a previously cancelled booking's event was later deleted.
+   */
+  async listMine(
+    userId: string,
+    query: MyBookingsQueryDto = {},
+    now: Date = new Date(),
+  ): Promise<PaginatedBookingsResponse> {
+    const page = query.page ?? DEFAULT_EVENTS_PAGE;
+    const limit = query.limit ?? DEFAULT_MY_BOOKINGS_LIMIT;
+    const skip = (page - 1) * limit;
+
+    const [bookings, total] = await Promise.all([
+      this.bookingsRepository.findByUser(userId, query.status, skip, limit),
+      this.bookingsRepository.countByUser(userId, query.status),
+    ]);
+
+    return {
+      data: bookings.map((booking) => ({
+        id: booking.id,
+        tickets: booking.tickets,
+        totalPrice: booking.totalPrice,
+        bookedAt: booking.bookedAt,
+        status: booking.status,
+        cancelledAt: booking.cancelledAt ?? null,
+        event: booking.event ? this.toEventSummary(booking.event) : null,
+        canCancel: canCancelBooking(booking, now),
+      })),
+      meta: {
+        page,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit),
+      },
+    };
+  }
+
   private async throwBookingFailureReason(eventId: string, now: Date): Promise<never> {
     const event = await this.eventsRepository.findById(eventId);
     if (!event) {
@@ -142,19 +297,23 @@ export class BookingsService {
     });
   }
 
+  private toEventSummary(event: EventDocument): BookingEventSummary {
+    return {
+      id: event.id,
+      eventCode: event.eventCode,
+      name: event.name,
+      venue: event.venue,
+      category: event.category,
+      dateTime: event.dateTime,
+      ticketPrice: event.ticketPrice,
+    };
+  }
+
   private toBookingResponse(booking: BookingDocument, event: EventDocument): BookingResponse {
     return {
       id: booking.id,
       user: booking.user.toHexString(),
-      event: {
-        id: event.id,
-        eventCode: event.eventCode,
-        name: event.name,
-        venue: event.venue,
-        category: event.category,
-        dateTime: event.dateTime,
-        ticketPrice: event.ticketPrice,
-      },
+      event: this.toEventSummary(event),
       tickets: booking.tickets,
       totalPrice: booking.totalPrice,
       bookedAt: booking.bookedAt,

@@ -39,9 +39,14 @@ export class Booking {
 
   @Prop({ type: String, enum: BookingStatus, default: BookingStatus.Confirmed })
   status!: BookingStatus;
+
+  @Prop({ type: Date, default: null })
+  cancelledAt?: Date | null;
 }
 
 export const BookingSchema = SchemaFactory.createForClass(Booking);
 
+// Supports GET /api/bookings/me filtered by user and sorted newest first (`bookedAt: -1`).
 BookingSchema.index({ user: 1, bookedAt: -1 });
+// Supports confirmed-booking existence checks on event deletion.
 BookingSchema.index({ event: 1, status: 1 });
