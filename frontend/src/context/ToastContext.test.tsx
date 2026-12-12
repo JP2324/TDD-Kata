@@ -59,4 +59,48 @@ describe('ToastContext and ToastContainer', () => {
 
     expect(screen.queryByText('Something failed')).not.toBeInTheDocument();
   });
+
+  it('pauses auto-dismiss on hover and resumes when pointer leaves', () => {
+    vi.useFakeTimers();
+
+    render(
+      <ToastProvider>
+        <ToastTrigger />
+        <ToastContainer />
+      </ToastProvider>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Trigger Success' }));
+    const toastMessage = screen.getByText('Signed in');
+
+    act(() => {
+      vi.advanceTimersByTime(1500);
+    });
+    fireEvent.mouseEnter(toastMessage.parentElement!);
+
+    act(() => {
+      vi.advanceTimersByTime(5000);
+    });
+    expect(screen.getByText('Signed in')).toBeInTheDocument();
+
+    fireEvent.mouseLeave(toastMessage.parentElement!);
+    act(() => {
+      vi.advanceTimersByTime(1600);
+    });
+    expect(screen.queryByText('Signed in')).not.toBeInTheDocument();
+  });
+
+  it('throws a clear error when useToast is called outside ToastProvider', () => {
+    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    function OutsideToast() {
+      useToast();
+      return null;
+    }
+
+    try {
+      expect(() => render(<OutsideToast />)).toThrow(/useToast must be used within/i);
+    } finally {
+      consoleSpy.mockRestore();
+    }
+  });
 });

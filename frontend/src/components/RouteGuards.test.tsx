@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 import type { AuthContextValue } from '../context/AuthContext';
@@ -109,9 +110,66 @@ describe('Route Guards', () => {
 
       expect(screen.getByText('Secret Bookings')).toBeInTheDocument();
     });
+
+    it('renders connection error screen with retry and sign-out actions when status is error', async () => {
+      const retrySpy = vi.fn();
+      const logoutSpy = vi.fn();
+      mockedUseAuth.mockReturnValue(
+        makeAuthState({
+          status: 'error',
+          error: 'Could not reach server',
+          retry: retrySpy,
+          logout: logoutSpy,
+        }),
+      );
+
+      const user = userEvent.setup();
+      render(
+        <MemoryRouter initialEntries={['/my-bookings']}>
+          <Routes>
+            <Route
+              path="/my-bookings"
+              element={
+                <ProtectedRoute>
+                  <div>Secret Bookings</div>
+                </ProtectedRoute>
+              }
+            />
+          </Routes>
+        </MemoryRouter>,
+      );
+
+      expect(screen.getByRole('alert')).toHaveTextContent('Could not reach server');
+      await user.click(screen.getByRole('button', { name: /try again/i }));
+      expect(retrySpy).toHaveBeenCalledTimes(1);
+
+      await user.click(screen.getByRole('button', { name: /sign out/i }));
+      expect(logoutSpy).toHaveBeenCalledTimes(1);
+    });
   });
 
   describe('AdminRoute', () => {
+    it('shows a loading spinner while auth status is loading', () => {
+      mockedUseAuth.mockReturnValue(makeAuthState({ status: 'loading' }));
+
+      render(
+        <MemoryRouter initialEntries={['/admin/events']}>
+          <Routes>
+            <Route
+              path="/admin/events"
+              element={
+                <AdminRoute>
+                  <div>Admin Console</div>
+                </AdminRoute>
+              }
+            />
+          </Routes>
+        </MemoryRouter>,
+      );
+
+      expect(screen.getByRole('status')).toBeInTheDocument();
+      expect(screen.queryByText('Admin Console')).not.toBeInTheDocument();
+    });
     it('redirects unauthenticated users to /login', () => {
       mockedUseAuth.mockReturnValue(makeAuthState({ status: 'unauthenticated' }));
 
@@ -192,6 +250,27 @@ describe('Route Guards', () => {
   });
 
   describe('GuestRoute', () => {
+    it('shows a loading indicator while auth status is loading', () => {
+      mockedUseAuth.mockReturnValue(makeAuthState({ status: 'loading' }));
+
+      render(
+        <MemoryRouter initialEntries={['/login']}>
+          <Routes>
+            <Route
+              path="/login"
+              element={
+                <GuestRoute>
+                  <div>Login Form</div>
+                </GuestRoute>
+              }
+            />
+          </Routes>
+        </MemoryRouter>,
+      );
+
+      expect(screen.getByRole('status')).toBeInTheDocument();
+      expect(screen.queryByText('Login Form')).not.toBeInTheDocument();
+    });
     it('redirects authenticated users away from /login to "/"', () => {
       mockedUseAuth.mockReturnValue(
         makeAuthState({

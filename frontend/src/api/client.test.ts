@@ -1,7 +1,7 @@
 import { AxiosError, AxiosHeaders, InternalAxiosRequestConfig } from 'axios';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { clearStoredToken, getStoredToken, setStoredToken } from '../lib/token-storage';
-import { createApiClient, onUnauthorized } from './client';
+import { apiClient, createApiClient, onUnauthorized } from './client';
 
 describe('API client interceptors', () => {
   afterEach(() => {
@@ -94,5 +94,9 @@ describe('API client interceptors', () => {
     expect(getStoredToken()).toBe('existing-token');
 
     unsubscribe();
+  });
+
+  it('exposes a lazily initialized singleton apiClient configured from VITE_API_BASE_URL', () => {
+    expect(apiClient.defaults.baseURL).toBe('http://localhost:3000/api');
   });
 });
