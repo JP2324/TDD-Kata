@@ -1,8 +1,47 @@
+import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { AdminRoute } from './components/AdminRoute';
+import { ErrorBoundary } from './components/ErrorBoundary';
+import { GuestRoute } from './components/GuestRoute';
+import { Navbar } from './components/Navbar';
+import { ProtectedRoute } from './components/ProtectedRoute';
+import { ToastContainer } from './components/ToastContainer';
+import { AuthProvider } from './context/AuthContext';
+import { ToastProvider } from './context/ToastContext';
+import { AdminEventsPlaceholderPage } from './pages/AdminEventsPlaceholderPage';
+import { EventsPlaceholderPage } from './pages/EventsPlaceholderPage';
+import { LoginPage } from './pages/LoginPage';
+import { MyBookingsPlaceholderPage } from './pages/MyBookingsPlaceholderPage';
+import { NotFoundPage } from './pages/NotFoundPage';
+import { RegisterPage } from './pages/RegisterPage';
+
 export function App() {
   return (
-    <main className="min-h-screen flex items-center justify-center bg-neutral-50 p-6">
-      <h1 className="text-3xl font-bold text-brand-700">EventHub</h1>
-    </main>
+    <ErrorBoundary>
+      <BrowserRouter>
+        <ToastProvider>
+          <AuthProvider>
+            <div className="min-h-screen bg-neutral-50 text-neutral-900">
+              <Navbar />
+              <Routes>
+                <Route element={<ProtectedRoute />}>
+                  <Route path="/" element={<EventsPlaceholderPage />} />
+                  <Route path="/my-bookings" element={<MyBookingsPlaceholderPage />} />
+                </Route>
+                <Route element={<AdminRoute />}>
+                  <Route path="/admin/events" element={<AdminEventsPlaceholderPage />} />
+                </Route>
+                <Route element={<GuestRoute />}>
+                  <Route path="/login" element={<LoginPage />} />
+                  <Route path="/register" element={<RegisterPage />} />
+                </Route>
+                <Route path="*" element={<NotFoundPage />} />
+              </Routes>
+              <ToastContainer />
+            </div>
+          </AuthProvider>
+        </ToastProvider>
+      </BrowserRouter>
+    </ErrorBoundary>
   );
 }
 
